@@ -29,6 +29,15 @@ class DremioFlightEndpointConnection:
         self.username = connection_args.get("username")
         self.password = connection_args.get("password")
         self.token = connection_args.get("token")
+        self.tcp_keepalive_time_seconds = connection_args.get(
+            "tcp_keepalive_time_seconds", 30
+        )
+        self.tcp_keepalive_timeout_seconds = connection_args.get(
+            "tcp_keepalive_timeout_seconds", 10
+        )
+        self.tcp_keepalive_without_calls = connection_args.get(
+            "tcp_keepalive_without_calls", True
+        )
         self.tls = connection_args.get("tls")
         self.disable_certificate_verification = connection_args.get(
             "disable_certificate_verification"
@@ -77,10 +86,11 @@ class DremioFlightEndpointConnection:
         client_cookie_middleware: CookieMiddlewareFactory,
         scheme: str,
     ) -> flight.FlightClient:
+        client_kwargs = self._build_client_kwargs(tls_args)
         client = flight.FlightClient(
             f"{scheme}://{self.hostname}:{self.port}",
             middleware=[client_cookie_middleware],
-            **tls_args,
+            **client_kwargs,
         )
 
         self.headers.append((b"authorization", f"Bearer {self.token}".encode("utf-8")))
@@ -94,10 +104,11 @@ class DremioFlightEndpointConnection:
         scheme: str,
     ) -> flight.FlightClient:
         client_auth_middleware = DremioClientAuthMiddlewareFactory()
+        client_kwargs = self._build_client_kwargs(tls_args)
         client = flight.FlightClient(
             f"{scheme}://{self.hostname}:{self.port}",
             middleware=[client_auth_middleware, client_cookie_middleware],
-            **tls_args,
+            **client_kwargs,
         )
         # Authenticate with the server endpoint.
         password_or_token = self.password if self.password else self.token
@@ -147,3 +158,47 @@ class DremioFlightEndpointConnection:
         # routing_queue
         self.headers.append((b"routing_tag", b"test-routing-tag"))
         self.headers.append((b"routing_queue", b"Low Cost User Queries"))
+
+    def _build_client_kwargs(self, tls_args: dict) -> dict:
+        client_kwargs = dict(tls_args)
+        keepalive_options = self._keepalive_generic_options()
+
+        if keepalive_options:
+            generic_options = list(client_kwargs.get("generic_options", []))
+            generic_options.extend(keepalive_options)
+            client_kwargs["generic_options"] = generic_options
+
+        return client_kwargs
+
+    def _keepalive_generic_options(self) -> list[tuple[str, int]]:
+        if not self.tcp_keepalive_time_seconds or self.tcp_keepalive_time_seconds <= 0:
+            return []
+
+        keepalive_time_ms = int(self.tcp_keepalive_time_seconds * 1000)
+        options: list[tuple[str, int]] = [
+            ("grpc.tcp_keepalive_time_ms", keepalive_time_ms),
+            ("grpc.keepalive_time_ms", keepalive_time_ms),
+        ]
+
+        if (
+            self.tcp_keepalive_timeout_seconds
+            and self.tcp_keepalive_timeout_seconds > 0
+        ):
+            keepalive_timeout_ms = int(self.tcp_keepalive_timeout_seconds * 1000)
+            options.extend(
+                [
+                    ("grpc.tcp_keepalive_timeout_ms", keepalive_timeout_ms),
+                    ("grpc.keepalive_timeout_ms", keepalive_timeout_ms),
+                ]
+            )
+
+        if self.tcp_keepalive_without_calls is not None:
+            permit_value = 1 if self.tcp_keepalive_without_calls else 0
+            options.extend(
+                [
+                    ("grpc.tcp_keepalive_without_calls", permit_value),
+                    ("grpc.keepalive_permit_without_calls", permit_value),
+                ]
+            )
+
+        return options

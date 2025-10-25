@@ -69,6 +69,9 @@ session_properties:
   - <str>
   - <str>
 engine: <str>
+tcp_keepalive_time_seconds: <int>
+tcp_keepalive_timeout_seconds: <int>
+tcp_keepalive_without_calls: <bool>
 ```
 
 `hostname`
@@ -173,6 +176,36 @@ _type:_ string
 _required:_ False
 
 _description:_ The specific engine to run against. Only applicable to Dremio Cloud.
+
+`tcp_keepalive_time_seconds`
+
+_type:_ int
+
+_required:_ False
+
+_default:_ 30
+
+_description:_ Interval in seconds for TCP keepalive probes. Set to a positive value to enable keepalive pings.
+
+`tcp_keepalive_timeout_seconds`
+
+_type:_ int
+
+_required:_ False
+
+_default:_ 10
+
+_description:_ Timeout in seconds for a keepalive probe acknowledgement before the connection is considered lost.
+
+`tcp_keepalive_without_calls`
+
+_type:_ bool
+
+_required:_ False
+
+_default:_ True
+
+_description:_ When true, enables keepalive probes even when there are no active RPCs on the connection.
 
 ## Description
 

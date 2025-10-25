@@ -25,6 +25,9 @@ options_default_validator = {
         "tls": False,
         "disable_certificate_verification": False,
         "path_to_certs": certifi.where(),
+        "tcp_keepalive_time_seconds": 30,
+        "tcp_keepalive_timeout_seconds": 10,
+        "tcp_keepalive_without_calls": True,
     },
     "type": {
         "hostname": str,
@@ -38,6 +41,9 @@ options_default_validator = {
         "path_to_certs": str,
         "session_properties": list,
         "engine": str,
+        "tcp_keepalive_time_seconds": int,
+        "tcp_keepalive_timeout_seconds": int,
+        "tcp_keepalive_without_calls": bool,
     },
     "required": {
         "query": True,

@@ -12,3 +12,6 @@
 #  - schema: Samples."samples.dremio.com"
 #  - <keep adding more session properties>
 #engine:
+#tcp_keepalive_time_seconds: 30
+#tcp_keepalive_timeout_seconds: 10
+#tcp_keepalive_without_calls: true

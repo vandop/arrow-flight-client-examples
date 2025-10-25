@@ -37,6 +37,9 @@ args_dict = {
     "path_to_certs": certifi.where(),
     "session_properties": None,
     "engine": None,
+    "tcp_keepalive_time_seconds": 30,
+    "tcp_keepalive_timeout_seconds": 10,
+    "tcp_keepalive_without_calls": True,
 }
 
 args_dict_ssl = {
@@ -51,6 +54,9 @@ args_dict_ssl = {
     "path_to_certs": certifi.where(),
     "session_properties": None,
     "engine": None,
+    "tcp_keepalive_time_seconds": 30,
+    "tcp_keepalive_timeout_seconds": 10,
+    "tcp_keepalive_without_calls": True,
 }
 
 
@@ -148,3 +154,34 @@ def test_non_existent_user():
     dremio_flight_conn = DremioFlightEndpointConnection(args_dict_bad_user)
     with pytest.raises(FlightUnauthenticatedError):
         dremio_flight_conn.connect()
+
+
+def test_keepalive_generic_options_default():
+    conn = DremioFlightEndpointConnection({})
+    options = conn._keepalive_generic_options()
+
+    assert ("grpc.tcp_keepalive_time_ms", 30000) in options
+    assert ("grpc.keepalive_time_ms", 30000) in options
+    assert ("grpc.tcp_keepalive_timeout_ms", 10000) in options
+    assert ("grpc.keepalive_timeout_ms", 10000) in options
+    assert ("grpc.tcp_keepalive_without_calls", 1) in options
+    assert ("grpc.keepalive_permit_without_calls", 1) in options
+
+
+def test_keepalive_generic_options_custom_values():
+    conn = DremioFlightEndpointConnection(
+        {
+            "tcp_keepalive_time_seconds": 45,
+            "tcp_keepalive_timeout_seconds": 15,
+            "tcp_keepalive_without_calls": False,
+        }
+    )
+
+    options = conn._keepalive_generic_options()
+
+    assert ("grpc.tcp_keepalive_time_ms", 45000) in options
+    assert ("grpc.keepalive_time_ms", 45000) in options
+    assert ("grpc.tcp_keepalive_timeout_ms", 15000) in options
+    assert ("grpc.keepalive_timeout_ms", 15000) in options
+    assert ("grpc.tcp_keepalive_without_calls", 0) in options
+    assert ("grpc.keepalive_permit_without_calls", 0) in options
